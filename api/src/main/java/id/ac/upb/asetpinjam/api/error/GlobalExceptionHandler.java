@@ -1,5 +1,10 @@
 package id.ac.upb.asetpinjam.api.error;
 
+import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
@@ -14,4 +19,25 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(AsetTidakDitemukanException.class)
+    public org.springframework.http.ResponseEntity<KesalahanApi> tidakDitemukan(AsetTidakDitemukanException e) {
+        return org.springframework.http.ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new KesalahanApi(404, e.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public org.springframework.http.ResponseEntity<KesalahanApi> argumenTidakValid(IllegalArgumentException e) {
+        return org.springframework.http.ResponseEntity.badRequest()
+                .body(new KesalahanApi(400, e.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public org.springframework.http.ResponseEntity<KesalahanApi> validasiGagal(MethodArgumentNotValidException e) {
+        Map<String, String> kesalahan = e.getBindingResult().getFieldErrors().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        error -> error.getField(), error -> error.getDefaultMessage(), (pertama, kedua) -> pertama));
+        return org.springframework.http.ResponseEntity.badRequest()
+                .body(new KesalahanApi(400, "Validasi gagal", kesalahan));
+    }
 }
